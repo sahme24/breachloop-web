@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>Breachloop · Repository security review</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono&display=swap');
+*{box-sizing:border-box}body{margin:auto;background:#0b0d10;color:#f0f2f6;font:15px Geist,Arial,sans-serif;--line:#292d34;--dim:#a0a6b2;--green:#93f7c1}main,nav,footer{width:min(1080px,92%);margin:auto}nav,footer,.bar,.row,form{display:flex;align-items:center;gap:18px}nav,footer{height:76px;border-bottom:1px solid var(--line)}b{font-size:20px;letter-spacing:-.8px}b i{color:var(--green);font:28px monospace;vertical-align:middle}a{color:inherit;text-underline-offset:4px}nav a,footer{color:var(--dim);font-size:13px}nav a{text-decoration:none}nav b,.push{margin-right:auto}header{text-align:center;padding:76px 0 42px}small,.bar,button,code{font:12px 'Geist Mono',monospace}small{color:var(--green);letter-spacing:1.3px}h1{font-size:clamp(38px,5vw,68px);letter-spacing:-.058em;line-height:1.05;font-weight:500;margin:22px auto}span,p{color:var(--dim)}p{line-height:1.6}form{max-width:590px;margin:28px auto 14px;border:1px solid #454b53;padding:5px;background:#121519;gap:4px}input,button{color:inherit;background:none;border:none;padding:14px;min-width:0}input{flex:1;font-size:15px}button{cursor:pointer}form button,.primary{background:var(--green);color:#092418;font-weight:bold}button:hover,a:hover{filter:brightness(1.25);text-decoration:underline}.note{font-size:13px;color:var(--dim)}section{border:1px solid var(--line);background:#101317}.bar{padding:16px;border-bottom:1px solid var(--line);color:var(--dim);flex-wrap:wrap}.bar strong{color:var(--green)}.row{gap:0}.map{width:65%;background:radial-gradient(#31373c  .7px,transparent .9px) 0 0/16px 16px}svg{display:block;width:100%}path{fill:none;stroke:#44876c;stroke-width:1.6}rect{fill:#121c1b;stroke:#44715d}text{font:14px monospace;fill:#b5ebd1;text-anchor:middle}aside{width:35%;padding:26px;border-left:1px solid var(--line)}aside button{display:block;width:100%;text-align:left;border-bottom:1px solid var(--line)}[aria-pressed=true]{background:#20362d;color:var(--green)}aside p{font-size:14px;min-height:68px}details{padding:24px 6px;border-bottom:1px solid var(--line)}summary{cursor:pointer}footer{border:0}dialog{background:#15191e;color:inherit;border:1px solid #444;width:min(540px,95%);padding:26px}dialog::backdrop{background:#000b}li{margin:18px 0;line-height:1.7}dialog a{color:var(--green)}code{overflow-wrap:anywhere}#close{float:right}@media(max-width:700px){.row{display:block}.map,aside{width:100%}aside{border:0;padding:14px}header{padding:48px 0 30px}nav{gap:12px}form button,input{padding:12px 8px}nav b{font-size:17px}}
+</style>
+<nav><b><i>⟲</i> breachloop</b><a href="#demo">Demo</a><a href="#cost">Cost</a><a href="https://github.com/sahme24/breachloop-web">GitHub ↗</a></nav>
+<main><header><small>GITHUB ACTIONS / SECURITY REVIEW</small>
+<h1>Check your repo.<br><span>Keep control of your keys.</span></h1>
+<p>Review exposed secrets, dependencies and infrastructure settings.<br>Run in your own GitHub account with optional AI guidance.</p>
+<form><input aria-label="GitHub repository" placeholder="github.com/owner/repo" required><button>Set up review ↗</button></form>
+<div class=note id=hint role=status>Public or private repos · No token required here</div></header>
+<section id=demo><div class=bar><strong>● SAMPLE REPORT</strong><span class=push>acme / storefront</span>3 alerts · main</div>
+<div class=row><div class=map><svg viewBox="0 0 640 300" role=img aria-label="Repository branches into three checks and one report">
+<path d="M145 150H180Q200 150 200 130V78Q200 58 220 58H245M145 150H245M145 150H180Q200 150 200 170V222Q200 242 220 242H245M395 58H420Q440 58 440 78V130Q440 150 460 150H495M395 150H495M395 242H420Q440 242 440 222V170Q440 150 460 150H495"/>
+<g id=nodes></g></svg></div><aside><small>EXPLORE ALERTS</small>
+<button>01  /  Secret in history</button><button>02  /  Outdated package</button><button>03  /  Broad IAM access</button><p id=detail></p></aside></div></section>
+<details id=cost><summary>What does a review cost?</summary><p>Without AI, there’s no model charge. GitHub Actions minutes may cost extra. With AI, 500 input and 600 output tokens on <a href="https://openrouter.ai/openai/gpt-4.1-mini">GPT-4.1 mini</a> cost about $0.0012 at $0.40 and $1.60 per million tokens. This is an example, not a measured average.</p></details>
+<details><summary>What leaves my repository?</summary><p>This page builds GitHub links locally. GitHub runs Gitleaks and Trivy on demand. If you add an OpenRouter key, only grouped alert counts go to the model for general advice. Reports stay in Actions. Review the <a href="check.yml.txt">workflow</a> before committing. This version does not test live apps or apply fixes.</p></details>
+<footer>breachloop / repository review</footer></main>
+<dialog><button id=close aria-label=Close>✕</button><h2>Set up your review</h2><code id=repo></code>
+<ol><li>Optional AI guidance — add <code>OPENROUTER_API_KEY</code> in <a id=secret target=_blank rel=noopener>Actions secrets ↗</a>.</li>
+<li><button class=primary id=copy>Copy workflow</button> or <a href="check.yml.txt" target=_blank>view YAML</a>. Open <a id=create target=_blank rel=noopener>GitHub’s editor ↗</a>, paste and review the file, then commit to the default branch.</li>
+<li>Open <a id=run target=_blank rel=noopener>Breachloop review ↗</a> and select Run workflow. Open the finished run for the summary.</li></ol></dialog>
+<script>
+const $=s=>document.querySelector(s);
+const tips=['Revoke the exposed key and replace it wherever it was used. Removing the file leaves old commits intact.','Upgrade the affected package to a patched release, then run your test suite.','Limit this role to the actions and resources the service actually needs.'];
+document.querySelectorAll('aside button').forEach((b,i)=>b.onclick=()=>{
+document.querySelectorAll('aside button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+$('#detail').textContent=tips[i];
+$('#nodes').innerHTML=['Secrets','Dependencies','Config','Repository','Report'].map((n,j)=>{
+const x=[320,320,320,85,555][j],y=[58,150,242,150,150][j],w=j<3?150:120;
+return '<g transform="translate('+x+' '+y+')"><rect x="'+(-w/2)+'" y="-23" width="'+w+'" height="46" rx="6" style="'+(j===i?'stroke:#93f7c1;fill:#214c39':'')+'"/><text y="5">'+n+'</text></g>'}).join('')});
+$('aside button').click();
+$('form').onsubmit=e=>{
+e.preventDefault();
+const r=$('input').value.trim().replace(/^(https:\/\/)?github\.com\//i,'').replace(/\/$/,'').replace(/\.git$/i,'');
+if(!/^[a-z0-9][a-z0-9-]{0,38}\/[a-z0-9_.-]{1,100}$/i.test(r)||/\/\.{1,2}$/.test(r))return $('#hint').textContent='Enter a GitHub URL or owner/repository.';
+const base='https://github.com/'+r;
+$('#repo').textContent=r;
+$('#secret').href=base+'/settings/secrets/actions/new';
+$('#create').href=base+'/new/HEAD?filename=.github/workflows/breachloop-review.yml';
+$('#run').href=base+'/actions/workflows/breachloop-review.yml';
+$('dialog').showModal()};
+$('#close').onclick=()=>$('dialog').close();
+$('#copy').onclick=async e=>{try{const res=await fetch('check.yml.txt');if(!res.ok)throw Error();await navigator.clipboard.writeText(await res.text());e.target.textContent='Copied ✓'}catch{e.target.textContent='Use view YAML →'}};
+$('a[href="#cost"]').onclick=()=>$('#cost').open=true;
+</script></html>
