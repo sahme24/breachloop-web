@@ -1,0 +1,51 @@
+name: Breachloop review
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check Git history for secrets
+        run: |
+          docker run --rm -v "$PWD:/repo:ro" -v "$RUNNER_TEMP:/out" ghcr.io/gitleaks/gitleaks:v8.24.2 git /repo --redact=100 --exit-code=0 --report-format=json --report-path=/out/leaks.json
+      - name: Check dependencies and configuration
+        run: |
+          docker run --rm -v "$PWD:/repo:ro" aquasec/trivy:0.61.1 fs --scanners vuln,misconfig --format json /repo > "$RUNNER_TEMP/check.json"
+      - name: Summarize locally and optionally request AI guidance
+        env:
+          KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        run: |
+          python3 -I - <<'PY'
+          import collections, json, os, pathlib, urllib.request
+          root = pathlib.Path(os.environ['RUNNER_TEMP'])
+          counts = collections.Counter()
+          lines = []
+          def record(kind, severity, rule, path):
+              counts[kind + ' ' + severity] += 1
+              safe = ''.join(c if c.isalnum() or c in '/._- ' else '?' for c in str(path))[:180]
+              lines.append(f'- {kind} {severity} · `{rule}` · `{safe}`')
+          for item in json.loads((root/'leaks.json').read_text()) or []:
+              record('Secret', 'REVIEW', item['RuleID'], item['File'])
+          for result in json.loads((root/'check.json').read_text()).get('Results', []):
+              for field, kind, key in [('Vulnerabilities','Dependency','VulnerabilityID'), ('Misconfigurations','Configuration','ID')]:
+                  for issue in result.get(field) or []:
+                      record(kind, issue['Severity'], issue[key], result['Target'])
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as report:
+              print('## Breachloop review', len(lines), 'alerts', file=report)
+              print(*lines[:200], sep='\n', file=report)
+              if len(lines)>200: print('Showing first 200 only.',file=report)
+              if os.environ.get('KEY') and lines:
+                  payload = dict(model='openai/gpt-4.1-mini',max_tokens=600,messages=[dict(role='user',content='Give a short defensive remediation checklist for these alert counts. Plain text only. '+json.dumps(counts)[:1500])])
+                  request = urllib.request.Request('https://openrouter.ai/api/v1/chat/completions',json.dumps(payload).encode(),{'Authorization':'Bearer '+os.environ['KEY'],'Content-Type':'application/json'})
+                  with urllib.request.urlopen(request,timeout=45) as response:
+                      result = json.load(response)
+                  print('### AI checklist',file=report)
+                  for line in result['choices'][0]['message']['content'].splitlines(): print('    '+line,file=report)
+                  print('Reported usage',result.get('usage',{}).get('total_tokens','unknown'),'tokens',file=report)
+          PY
