@@ -163,7 +163,7 @@ docker run --rm -v "$PWD:/repo:ro" \
           <li><strong>Secret scan.</strong> gitleaks scans every commit and the working tree, redacting values, writing JSON to a temporary directory.</li>
           <li><strong>Dependency and configuration scan.</strong> trivy scans the filesystem for vulnerable packages and misconfigurations and writes JSON.</li>
           <li><strong>Summary.</strong> A short Python script normalises the two reports, writes the job summary, and optionally sends grouped counts to a model.</li>
-          <li><strong>Artifact.</strong> The raw JSON is uploaded as a workflow artifact and expires with your repository's retention settings.</li>
+          <li><strong>Artifact.</strong> The raw JSON is uploaded as a workflow artifact with a 14-day retention.</li>
         </ol>
         <p>Nothing is pushed. The job cannot modify the repository with a read-only token.</p>
       </section>
