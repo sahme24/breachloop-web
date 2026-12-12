@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Get started · Breachloop</title>
+<meta name="description" content="Add a Breachloop security review to any GitHub repository in a few minutes. No backend, no Breachloop account, optional AI summary.">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<script>try{var t=localStorage.getItem('bl-theme');document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark')}catch(e){}</script>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<nav class="site">
+  <div class="wrap nav-inner">
+    <a class="brand" href="index.html"><span class="mark">⟲</span> breachloop</a>
+    <div class="nav-links" id="nav-links">
+      <a href="index.html">Overview</a>
+      <a href="get-started.html" aria-current="page">Get started</a>
+      <a href="docs.html">Docs</a>
+      <a href="checks.html">Checks</a>
+      <a href="pricing.html">Pricing</a>
+      <a href="trust.html">Trust</a>
+    </div>
+    <div class="nav-tools">
+      <button class="icon-btn nav-menu" id="nav-toggle" aria-expanded="false" aria-controls="nav-links" aria-label="Open menu">☰</button>
+      <button class="icon-btn" data-theme-toggle aria-label="Switch theme">☀</button>
+      <a class="btn btn-sm" href="https://github.com/sahme24/breachloop-web" target="_blank" rel="noopener">GitHub ↗</a>
+    </div>
+  </div>
+</nav>
+
+<main id="main">
+  <div class="wrap" style="max-width:900px">
+    <header class="hero" style="padding-bottom:30px">
+      <span class="eyebrow">Setup</span>
+      <h1 style="font-size:clamp(34px,4.4vw,56px)">From repo to report<br>in one workflow.</h1>
+      <p class="lede">You need admin access to the repository and Actions enabled. The whole review is one YAML file, and it is read-only.</p>
+      <form class="repo-form" data-repo-form>
+        <input data-repo-input aria-label="GitHub repository" placeholder="github.com/owner/repo" autocomplete="off" spellcheck="false" required>
+        <button class="btn btn-primary" type="submit">Set up review ↗</button>
+      </form>
+      <div class="hint" data-repo-hint role="status">Public or private repos · no token required on this page</div>
+    </header>
+
+    <section class="block" style="border-top:0;padding-top:10px">
+      <div class="steps">
+        <div class="step">
+          <h3>Check the workflow before you commit it</h3>
+          <p>The review checks out your repository, runs two scanners in pinned containers, and writes a summary. It never pushes, opens a PR, or changes a file.</p>
+          <pre><code>permissions:
+  contents: read
+steps:
+  - uses: actions/checkout@v4
+    with:
+      fetch-depth: 0          # audit old commits, not just HEAD
+      persist-credentials: false</code></pre>
+          <p><a class="btn" href="check.yml.txt" target="_blank" rel="noopener">Read the full YAML</a></p>
+        </div>
+
+        <div class="step">
+          <h3>Add the workflow file</h3>
+          <p>Create <code>.github/workflows/breachloop-review.yml</code> in the default branch. Copy the workflow, paste it into GitHub's editor, and read it once before committing.</p>
+          <pre><code>.github/workflows/breachloop-review.yml</code></pre>
+          <p>You can also trigger it from a fork or a test repository first. Nothing runs until you start the workflow.</p>
+        </div>
+
+        <div class="step">
+          <h3>Optionally add an AI key</h3>
+          <p>Add <code>OPENROUTER_API_KEY</code> as a repository secret to get a plain-English remediation checklist. Skip this and the deterministic review still runs; the AI step is simply absent.</p>
+          <p>The summary step sends grouped alert counts — for example, <code>{"Secret REVIEW": 2}</code> — not source code, file contents or secret values. See <a href="trust.html">Trust</a>.</p>
+        </div>
+
+        <div class="step">
+          <h3>Run the review</h3>
+          <p>Open <b>Actions → Breachloop review → Run workflow</b>. A typical run takes a few minutes. The job summary lists findings; the JSON report is kept as an artifact.</p>
+          <p>Scanner containers and package metadata are downloaded on each run, so the first run is the slowest.</p>
+        </div>
+
+        <div class="step">
+          <h3>Act on the report</h3>
+          <p>Treat exposed secrets as urgent: revoke and rotate first, then remove them from history if needed. Deleting the file alone leaves the credential valid.</p>
+          <p>For dependencies, upgrade to a patched release and run your test suite. For configuration, remove wildcards and scope permissions to what the service uses.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="block">
+      <div class="section-head">
+        <span class="eyebrow">What you will see</span>
+        <h2>A summary, not a wall of JSON.</h2>
+      </div>
+      <pre><code>## Breachloop review — 4 alerts
+
+- Secret REVIEW · `generic-api-key` · `.env.example`
+- Secret REVIEW · `aws-access-token` · `deploy/old.js`
+- Dependency HIGH · `CVE-2025-12345` · `package-lock.json`
+- Configuration MEDIUM · `CKV_AWS_20` · `infra/s3.tf`
+
+### AI checklist
+1. Rotate both credentials, then purge them from history.
+2. Upgrade the vulnerable package and re-run tests.
+3. Make the bucket private unless it is intentionally public.</code></pre>
+      <p class="hint">Example output. A real run lists the findings it actually found.</p>
+    </section>
+
+    <section class="block">
+      <div class="section-head">
+        <span class="eyebrow">Questions</span>
+        <h2>Before you start.</h2>
+      </div>
+      <div class="grid grid-2">
+        <div class="card">
+          <h3>Does it work on private repos?</h3>
+          <p>Yes. The workflow runs inside the repository's own Actions and uses the default read-only token. No external service is granted access.</p>
+        </div>
+        <div class="card">
+          <h3>Will it change my code?</h3>
+          <p>No. This hosted review is read-only. Automated fixes and live-app attacks belong to the full Breachloop harness, which is separate and not part of this site.</p>
+        </div>
+        <div class="card">
+          <h3>What about monorepos and large histories?</h3>
+          <p>The secret scan walks the whole history, so very large repositories take longer. The job has a 15-minute timeout you can raise in the YAML.</p>
+        </div>
+        <div class="card">
+          <h3>How do I stop using it?</h3>
+          <p>Delete the workflow file. If you added the AI key, delete the secret too. There is no account or installation to uninstall.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="block" style="text-align:center">
+      <h2>Need the details?</h2>
+      <p class="lede">The docs explain how each check works, what the AI receives, and what the review cannot see.</p>
+      <div class="actions">
+        <a class="btn btn-primary" href="docs.html">Read the docs</a>
+        <a class="btn" href="pricing.html">Estimate the cost</a>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer class="site">
+  <div class="wrap foot">
+    <span>breachloop / repository review</span>
+    <a href="docs.html">Docs</a>
+    <a href="checks.html">Checks</a>
+    <a href="pricing.html">Pricing</a>
+    <a href="trust.html">Trust</a>
+    <a href="https://github.com/sahme24/breachloop-web" target="_blank" rel="noopener">GitHub ↗</a>
+    <span class="push">Defensive checks only · use on repos you own</span>
+  </div>
+</footer>
+
+<dialog id="setup-dialog" aria-labelledby="dlg-title">
+  <button class="icon-btn" id="dlg-close" aria-label="Close">✕</button>
+  <h2 id="dlg-title">Set up your review</h2>
+  <code class="dlg-repo" id="dlg-repo"></code>
+  <ol>
+    <li><b>Optional AI guidance.</b> Add <code>OPENROUTER_API_KEY</code> in <a id="dlg-secret" href="#" target="_blank" rel="noopener">Actions secrets ↗</a>. The review works without it.</li>
+    <li><b>Add the workflow.</b> <button class="btn btn-sm" id="dlg-copy" type="button">Copy workflow</button> or <a href="check.yml.txt" target="_blank">view YAML</a>. Open <a id="dlg-create" href="#" target="_blank" rel="noopener">GitHub's editor ↗</a>, paste it, review the file, then commit to the default branch.</li>
+    <li><b>Run it.</b> Open <a id="dlg-run" href="#" target="_blank" rel="noopener">Breachloop review ↗</a>, choose <i>Run workflow</i>, and read the finished run's summary.</li>
+  </ol>
+</dialog>
+
+<script src="assets/site.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Documentation · Breachloop</title>
+<meta name="description" content="Breachloop documentation: quickstart, GitHub integration, AI providers, architecture, how reviews work, severity, checks, configuration, privacy and troubleshooting.">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<script>try{var t=localStorage.getItem('bl-theme');document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark')}catch(e){}</script>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<nav class="site">
+  <div class="wrap nav-inner">
+    <a class="brand" href="index.html"><span class="mark">⟲</span> breachloop</a>
+    <div class="nav-links" id="nav-links">
+      <a href="index.html">Overview</a>
+      <a href="get-started.html">Get started</a>
+      <a href="docs.html" aria-current="page">Docs</a>
+      <a href="checks.html">Checks</a>
+      <a href="pricing.html">Pricing</a>
+      <a href="trust.html">Trust</a>
+    </div>
+    <div class="nav-tools">
+      <button class="icon-btn nav-menu" id="nav-toggle" aria-expanded="false" aria-controls="nav-links" aria-label="Open menu">☰</button>
+      <button class="icon-btn" data-theme-toggle aria-label="Switch theme">☀</button>
+      <a class="btn btn-sm" href="https://github.com/sahme24/breachloop-web" target="_blank" rel="noopener">GitHub ↗</a>
+    </div>
+  </div>
+</nav>
+
+<main id="main">
+  <div class="wrap docs-grid">
+    <aside class="docs-nav" id="docs-nav" aria-label="Documentation">
+      <button class="btn btn-sm docs-toggle" id="docs-toggle" aria-expanded="false">Documentation menu</button>
+      <div class="nav-groups">
+        <h4>Getting started</h4>
+        <a href="#introduction">Introduction</a>
+        <a href="#quickstart">Quickstart</a>
+        <a href="#github-integration">GitHub integration</a>
+        <a href="#ai-providers">AI providers</a>
+
+        <h4>Core concepts</h4>
+        <a href="#architecture">Architecture</a>
+        <a href="#how-reviews-work">How reviews work</a>
+        <a href="#severity">Finding severity</a>
+        <a href="#fix-verification">Fix verification</a>
+        <a href="#full-harness">The full harness</a>
+
+        <h4>Security checks</h4>
+        <a href="#exposed-secrets">Exposed secrets</a>
+        <a href="#least-privilege">Least privilege</a>
+        <a href="#dependencies">Dependencies</a>
+        <a href="#infrastructure">Infrastructure</a>
+        <a href="#github-actions">GitHub Actions</a>
+
+        <h4>Configuration</h4>
+        <a href="#repository-settings">Repository settings</a>
+        <a href="#spending-limits">AI spending limits</a>
+        <a href="#custom-policies">Custom policies</a>
+
+        <h4>Trust &amp; privacy</h4>
+        <a href="#data-handling">Data handling</a>
+        <a href="#permissions">Permissions</a>
+        <a href="#credentials">Credential management</a>
+        <a href="#limitations">Limitations</a>
+
+        <h4>Resources</h4>
+        <a href="#faq">FAQ</a>
+        <a href="#troubleshooting">Troubleshooting</a>
+        <a href="#roadmap">Roadmap</a>
+        <a href="#changelog">Changelog</a>
+      </div>
+    </aside>
+
+    <article class="docs-article">
+      <section id="introduction">
+        <span class="eyebrow">Documentation</span>
+        <h2>Introduction</h2>
+        <p>Breachloop is a security review for repositories you own. The hosted review on this site adds one small workflow to your GitHub repository, runs deterministic scanners, and optionally asks a model for a plain-English remediation checklist.</p>
+        <p>It is intentionally narrow. It does not require an account, does not receive your code, and does not change your files. If you want the full attack → fix → re-attack harness, that is a separate project and is described in <a href="#full-harness">The full harness</a>.</p>
+        <div class="callout"><strong>Defensive scope.</strong> The hosted review is for finding and explaining risks in your own code. It does not run exploits against live applications. Use it only on repositories you own or are authorised to test.</div>
+        <h3>What you get</h3>
+        <ul>
+          <li>A workflow file with a read-only token and pinned scanner versions.</li>
+          <li>Secret findings from the full git history, with values redacted.</li>
+          <li>Dependency and configuration findings from trivy.</li>
+          <li>An optional AI checklist built from grouped alert counts.</li>
+          <li>A JSON artifact kept in your own repository.</li>
+        </ul>
+      </section>
+
+      <section id="quickstart">
+        <h2>Quickstart</h2>
+        <p>The fastest path is the setup walkthrough. It fills in your repository details and copies the workflow.</p>
+        <ol>
+          <li>Open <a href="get-started.html">Get started</a> and enter the repository.</li>
+          <li>Copy the workflow into <code>.github/workflows/breachloop-review.yml</code> on the default branch.</li>
+          <li>Optional: add <code>OPENROUTER_API_KEY</code> as an Actions secret.</li>
+          <li>Run <b>Actions → Breachloop review → Run workflow</b>.</li>
+        </ol>
+        <p>To run the same checks locally, you need Docker and the two images. This is optional and is not required for the hosted review.</p>
+        <pre><code>docker run --rm -v "$PWD:/repo:ro" \
+  -v "$PWD/out:/out" \
+  ghcr.io/gitleaks/gitleaks:v8.24.2 git /repo \
+  --redact=100 --exit-code=0 \
+  --report-format=json --report-path=/out/leaks.json
+
+docker run --rm -v "$PWD:/repo:ro" \
+  aquasec/trivy:0.61.1 fs \
+  --scanners vuln,misconfig --format json /repo \
+  &gt; out/check.json</code></pre>
+        <p><code>fetch-depth: 0</code> matters: without full history, the secret scan only sees the checked-out commit.</p>
+      </section>
+
+      <section id="github-integration">
+        <h2>GitHub integration</h2>
+        <p>The integration is a committed YAML file, not a GitHub App. That means there is nothing to install or revoke beyond deleting the file, and no third party is added to your repository.</p>
+        <h3>Where the file goes</h3>
+        <pre><code>.github/workflows/breachloop-review.yml</code></pre>
+        <h3>Permissions</h3>
+        <p>The workflow asks for <code>contents: read</code> only. Checkout uses <code>persist-credentials: false</code> so the token is not left in the git configuration for later steps.</p>
+        <h3>Triggers</h3>
+        <p>The published workflow is manual (<code>workflow_dispatch</code>). To review on a schedule, add a cron trigger and review the first run before relying on it:</p>
+        <pre><code>on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 6 * * 1'   # Mondays, 06:00 UTC</code></pre>
+        <h3>Private repositories and forks</h3>
+        <p>Private repositories work. Secrets are not passed to workflows triggered from forks, so AI summaries are skipped on fork pull requests unless a maintainer runs the workflow from the base repository.</p>
+      </section>
+
+      <section id="ai-providers">
+        <h2>AI providers</h2>
+        <p>The summary is one OpenAI-compatible chat request. The default is <code>openai/gpt-4.1-mini</code> through OpenRouter because it is inexpensive and good enough for a short checklist.</p>
+        <h3>Configure</h3>
+        <ol>
+          <li>Create an API key at your provider and set a spend limit there.</li>
+          <li>Add it to the repository as the secret <code>OPENROUTER_API_KEY</code>.</li>
+          <li>Optionally change the <code>model</code> value in the summary step.</li>
+        </ol>
+        <h3>Other providers</h3>
+        <p>An OpenAI-compatible endpoint works if you also change the request URL. If you use a provider with a different request shape, edit the Python summary step; it is deliberately small and dependency-free.</p>
+        <div class="callout warn"><strong>No key, no problem.</strong> Without the secret, the AI step is skipped. The deterministic report is unaffected.</div>
+      </section>
+
+      <section id="architecture">
+        <h2>Architecture</h2>
+        <p>There are three pieces, and only one of them is ours to host:</p>
+        <ul>
+          <li><strong>Static site:</strong> HTML, CSS and JavaScript on GitHub Pages. It builds links and explains the output. It has no API and no database.</li>
+          <li><strong>Workflow:</strong> a YAML file in your repository. GitHub Actions runs it with your repository's token.</li>
+          <li><strong>Scanners:</strong> gitleaks and trivy, pulled as version-pinned container images at run time.</li>
+        </ul>
+        <p>Because there is no backend, there is no queue, no stored code, and no shared multi-tenant database to breach. The trade-off is that there is also no console, history, or one-click install yet. See <a href="#roadmap">Roadmap</a>.</p>
+      </section>
+
+      <section id="how-reviews-work">
+        <h2>How reviews work</h2>
+        <ol>
+          <li><strong>Checkout.</strong> The runner fetches the repository with full history and without persisted credentials.</li>
+          <li><strong>Secret scan.</strong> gitleaks scans every commit and the working tree, redacting values, writing JSON to a temporary directory.</li>
+          <li><strong>Dependency and configuration scan.</strong> trivy scans the filesystem for vulnerable packages and misconfigurations and writes JSON.</li>
+          <li><strong>Summary.</strong> A short Python script normalises the two reports, writes the job summary, and optionally sends grouped counts to a model.</li>
+          <li><strong>Artifact.</strong> The raw JSON is uploaded as a workflow artifact and expires with your repository's retention settings.</li>
+        </ol>
+        <p>Nothing is pushed. The job cannot modify the repository with a read-only token.</p>
+      </section>
+
+      <section id="severity">
+        <h2>Finding severity</h2>
+        <p>Severity comes from the scanner, not from Breachloop. That keeps it reproducible, but it also means you should read it as a prioritisation hint rather than a verdict.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Label</th><th>Source</th><th>How to read it</th></tr></thead>
+            <tbody>
+              <tr><td>REVIEW</td><td>gitleaks</td><td>A possible secret. Treat as urgent until you confirm it is a placeholder or revoked.</td></tr>
+              <tr><td>CRITICAL / HIGH</td><td>trivy</td><td>Known exploited or easily exploited. Patch or mitigate first.</td></tr>
+              <tr><td>MEDIUM</td><td>trivy</td><td>Real but usually needs a condition to matter. Schedule it.</td></tr>
+              <tr><td>LOW / UNKNOWN</td><td>trivy</td><td>Context-dependent. Triage, do not panic.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>A finding's severity can be wrong for your app. A high CVE in a package you never call may be lower risk than a medium misconfiguration exposed to the internet.</p>
+      </section>
+
+      <section id="fix-verification">
+        <h2>Fix verification</h2>
+        <p>The hosted review does not apply fixes. Verification of fixes belongs to the full harness, because a fix needs tests, a diff and a second scan to mean anything.</p>
+        <p>In the full harness, a fix is only committed when your test command still passes. If it fails, the agent receives the test output and gets one retry. After fixing, the changed code is scanned again by both the AI agents and the deterministic scanners, so a model saying "fixed" is never the only evidence.</p>
+        <p>For the hosted review, the honest verification story is simpler: re-run the workflow after your fix and confirm the finding is gone.</p>
+      </section>
+
+      <section id="full-harness">
+        <h2>The full harness</h2>
+        <p>The upstream Breachloop project is a local CLI that runs a complete loop against an application you own:</p>
+        <ol>
+          <li><strong>Baseline scanners:</strong> trufflehog, trivy, semgrep, checkov, zizmor.</li>
+          <li><strong>AI attack:</strong> Strix agents validate scanner hits and hunt for access-control and logic bugs, optionally with ARTEX against live URLs.</li>
+          <li><strong>Fix:</strong> an agent patches findings on a disposable git worktree, and your tests must pass.</li>
+          <li><strong>Verify:</strong> a fresh AI attack plus a scanner re-run prove the fix.</li>
+          <li><strong>Report:</strong> Markdown, JSON and SARIF, plus a branch you review and merge.</li>
+        </ol>
+        <p>The full harness requires Docker, an LLM key, and an explicit <code>authorized = true</code> setting per target. It is not exposed by this site, and the hosted review is not a substitute for it.</p>
+      </section>
+
+      <section id="exposed-secrets">
+        <h2>Exposed secrets</h2>
+        <p><b>Hosted:</b> gitleaks scans the full history and current files; trivy also checks configuration files. Values are redacted before the report is written.</p>
+        <p><b>Full harness:</b> adds trufflehog, which can test whether a detected credential is live, and produces a rotate-now list.</p>
+        <p>Rotate first. A credential removed from the latest commit is still valid until the provider revokes it.</p>
+      </section>
+
+      <section id="least-privilege">
+        <h2>Least privilege</h2>
+        <p><b>Hosted:</b> trivy's misconfiguration scanner flags wildcard IAM, public storage, privileged containers and similar defaults.</p>
+        <p><b>Full harness:</b> adds checkov for cloud, Kubernetes and Docker policy, plus zizmor for GitHub Actions. Agents then work out what an over-broad role actually allows and narrow it.</p>
+        <p>Least privilege is never proven by static analysis alone. The review finds candidates; you still need to test what the service actually uses.</p>
+      </section>
+
+      <section id="dependencies">
+        <h2>Dependencies</h2>
+        <p>trivy matches lockfiles and images against vulnerability databases and groups results per package. The report tells you the package, severity and advisory.</p>
+        <p>Reachability is not checked in the hosted review. A vulnerable function that is never called is still reported. Treat a clean report as evidence about known CVEs, not a promise of safety.</p>
+      </section>
+
+      <section id="infrastructure">
+        <h2>Infrastructure</h2>
+        <p>Terraform, Kubernetes manifests, Dockerfiles and CI configuration can all be checked. The hosted review covers what trivy understands today; the full harness adds checkov for broader policy coverage.</p>
+        <p>Keep infrastructure in the same repository when possible. A scanner can only review what it can see.</p>
+      </section>
+
+      <section id="github-actions">
+        <h2>GitHub Actions</h2>
+        <p>The hosted workflow itself is intentionally conservative: least privilege, pinned actions, no persisted credentials, and a timeout. It checks out untrusted code, so those choices matter.</p>
+        <p>The full harness adds zizmor and semgrep checks for <code>pull_request_target</code>, template injection, unpinned actions and excessive workflow permissions in your own CI.</p>
+      </section>
+
+      <section id="repository-settings">
+        <h2>Repository settings</h2>
+        <p>There are no Breachloop settings to manage. Everything lives in the workflow file:</p>
+        <ul>
+          <li><code>timeout-minutes</code>: raise for very large histories.</li>
+          <li><code>fetch-depth</code>: keep at <code>0</code> unless you deliberately want to skip history.</li>
+          <li><code>model</code>: change the AI summary model.</li>
+          <li><code>on</code>: add a schedule if you want recurring reviews.</li>
+        </ul>
+        <p>Artifact retention is a repository setting in GitHub, not in the workflow.</p>
+      </section>
+
+      <section id="spending-limits">
+        <h2>AI spending limits</h2>
+        <p>Set a hard limit on the API key at your provider. The hosted summary makes one request per run with <code>max_tokens: 600</code>, so its cost is bounded by the input size.</p>
+        <p>In the full harness, set <code>max_budget_usd</code> per target. It applies to each Strix phase and is the main protection against a runaway agent loop.</p>
+        <p>For a ChatGPT subscription login, the dollar cap may not apply. Monitor usage in the provider's dashboard.</p>
+      </section>
+
+      <section id="custom-policies">
+        <h2>Custom policies</h2>
+        <p>Both scanners accept ignore rules, and both should be used sparingly. An ignore file is a place for confirmed false positives, not a way to quieten an inconvenient report.</p>
+        <ul>
+          <li><strong>gitleaks:</strong> add a <code>.gitleaks.toml</code> with allowlists for test fixtures.</li>
+          <li><strong>trivy:</strong> use <code>.trivyignore</code> for accepted advisories, with a comment and an expiry date.</li>
+        </ul>
+        <p>To add another scanner, copy its step, mount the repository read-only, write JSON to <code>$RUNNER_TEMP</code>, and extend the summary script.</p>
+      </section>
+
+      <section id="data-handling">
+        <h2>Data handling</h2>
+        <p>Source code stays in the GitHub Actions runner and in artifacts under your repository. The static site has no backend and no analytics. If you enable the AI summary, grouped alert counts are sent to your provider.</p>
+        <p>See the <a href="trust.html">Trust center</a> for the full data-flow table and the list of third parties.</p>
+      </section>
+
+      <section id="permissions">
+        <h2>Permissions</h2>
+        <p>The workflow requests <code>contents: read</code>. It writes a job summary and uploads an artifact, both of which are features of the run, not repository writes. It cannot push, merge, or change settings.</p>
+      </section>
+
+      <section id="credentials">
+        <h2>Credential management</h2>
+        <ul>
+          <li>Store the AI key as an Actions secret, never in the workflow file.</li>
+          <li>Set a provider-side spend limit and rotate the key if it is ever exposed.</li>
+          <li>Do not add a GitHub personal access token; the workflow's built-in token is enough.</li>
+          <li>If you fork a repository, re-add secrets in the fork; they do not copy.</li>
+        </ul>
+      </section>
+
+      <section id="limitations">
+        <h2>Limitations</h2>
+        <ul>
+          <li>No runtime testing, authentication testing, or exploit attempts.</li>
+          <li>No access-control or business-logic analysis in the hosted review.</li>
+          <li>No automatic fixes or pull requests.</li>
+          <li>No coverage of external cloud accounts or systems not described in the repository.</li>
+          <li>False positives and false negatives are normal; a clean run is not a security guarantee.</li>
+          <li>Very large histories can exceed the default timeout.</li>
+        </ul>
+      </section>
+
+      <section id="faq">
+        <h2>FAQ</h2>
+        <h3>Is this a SaaS?</h3>
+        <p>No. The site is static and the review runs in your repository. There is no account, dashboard or stored history yet.</p>
+        <h3>Does it store my code?</h3>
+        <p>No. Code is read in the runner. Reports are artifacts in your repository.</p>
+        <h3>Can it fix issues?</h3>
+        <p>Not in the hosted review. The full harness can propose fixes on a branch, with tests and verification.</p>
+        <h3>Which languages does it support?</h3>
+        <p>Secret and configuration scanning are largely language-agnostic. Dependency coverage depends on the lockfiles and image formats trivy understands.</p>
+        <h3>Does it work on a monorepo?</h3>
+        <p>Yes, but it scans the whole repository. Path filters require editing the workflow.</p>
+        <h3>Do I need Docker locally?</h3>
+        <p>No. GitHub's runner provides it. Local Docker is only needed if you run the commands yourself.</p>
+        <h3>What does a clean report mean?</h3>
+        <p>That these checks found nothing. It does not mean the application is secure.</p>
+      </section>
+
+      <section id="troubleshooting">
+        <h2>Troubleshooting</h2>
+        <h3>The workflow is not listed in Actions</h3>
+        <p>Confirm the file is on the default branch, is inside <code>.github/workflows/</code>, and that Actions is enabled for the repository. A YAML syntax error also hides it; check the Actions tab for a parse error.</p>
+        <h3>The job fails pulling a scanner image</h3>
+        <p>This is usually a transient registry error or a rate limit. Re-run the job. The images are pinned by tag for reproducibility.</p>
+        <h3>The job times out</h3>
+        <p>Raise <code>timeout-minutes</code>, especially for large histories or monorepos. Do not reduce <code>fetch-depth</code> just to make it faster unless you accept losing history coverage.</p>
+        <h3>There is no AI section in the summary</h3>
+        <p>The secret is missing or empty, there were no findings to send, or the provider request failed. The rest of the report is unaffected.</p>
+        <h3>There are too many findings</h3>
+        <p>Start with secrets and high-severity dependency findings. Add ignores only after you have confirmed a false positive, and record why.</p>
+        <h3>The secret scan reports a test fixture</h3>
+        <p>That is a real-looking secret. Either replace it with an obvious placeholder or add a narrowly scoped allowlist entry in <code>.gitleaks.toml</code>.</p>
+      </section>
+
+      <section id="roadmap">
+        <h2>Roadmap</h2>
+        <p>The current scope is deliberately small. Work that would come next, in rough order:</p>
+        <ul>
+          <li>Add semgrep, checkov and zizmor to the hosted review.</li>
+          <li>Upload SARIF to GitHub code scanning.</li>
+          <li>Scheduled reviews with a stable baseline.</li>
+          <li>A console with repository history, only once there is real functionality behind it.</li>
+          <li>A GitHub App for one-click installation and OAuth, replacing copy-and-paste.</li>
+          <li>Optional remediation pull requests, behind explicit approval.</li>
+          <li>A benchmark on a deliberately vulnerable application, with measured counts.</li>
+        </ul>
+      </section>
+
+      <section id="changelog">
+        <h2>Changelog</h2>
+        <h3>2026-12-12</h3>
+        <ul>
+          <li>Added the multi-page site: overview, get started, docs, checks, pricing and trust center.</li>
+          <li>Added a cost calculator with explicit assumptions.</li>
+          <li>Removed third-party font loading from the site.</li>
+        </ul>
+        <h3>Earlier</h3>
+        <ul>
+          <li>Published the repository review workflow and the optional AI summary.</li>
+        </ul>
+      </section>
+
+      <p class="hint" style="margin-top:36px">Last updated 12 December 2026 · <a href="https://github.com/sahme24/breachloop-web" target="_blank" rel="noopener">Edit this page on GitHub ↗</a></p>
+    </article>
+  </div>
+</main>
+
+<footer class="site">
+  <div class="wrap foot">
+    <span>breachloop / repository review</span>
+    <a href="docs.html">Docs</a>
+    <a href="checks.html">Checks</a>
+    <a href="pricing.html">Pricing</a>
+    <a href="trust.html">Trust</a>
+    <a href="https://github.com/sahme24/breachloop-web" target="_blank" rel="noopener">GitHub ↗</a>
+    <span class="push">Defensive checks only · use on repos you own</span>
+  </div>
+</footer>
+
+<script src="assets/site.js" defer></script>
+</body>
+</html>
