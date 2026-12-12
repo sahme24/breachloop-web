@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Checks · Breachloop</title>
+<meta name="description" content="What the Breachloop repository review checks: exposed secrets, vulnerable dependencies, risky configuration, and an optional AI summary. Compare the hosted review with the full harness.">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<script>try{var t=localStorage.getItem('bl-theme');document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark')}catch(e){}</script>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<nav class="site">
+  <div class="wrap nav-inner">
+    <a class="brand" href="index.html"><span class="mark">⟲</span> breachloop</a>
+    <div class="nav-links" id="nav-links">
+      <a href="index.html">Overview</a>
+      <a href="get-started.html">Get started</a>
+      <a href="docs.html">Docs</a>
+      <a href="checks.html" aria-current="page">Checks</a>
+      <a href="pricing.html">Pricing</a>
+      <a href="trust.html">Trust</a>
+    </div>
+    <div class="nav-tools">
+      <button class="icon-btn nav-menu" id="nav-toggle" aria-expanded="false" aria-controls="nav-links" aria-label="Open menu">☰</button>
+      <button class="icon-btn" data-theme-toggle aria-label="Switch theme">☀</button>
+      <a class="btn btn-sm" href="https://github.com/sahme24/breachloop-web" target="_blank" rel="noopener">GitHub ↗</a>
+    </div>
+  </div>
+</nav>
+
+<main id="main">
+  <div class="wrap">
+    <header class="hero" style="text-align:left;padding-bottom:20px">
+      <span class="eyebrow">Coverage</span>
+      <h1 style="font-size:clamp(34px,4.4vw,56px)">What the review checks.</h1>
+      <p class="lede" style="margin-inline:0">Every check below is reproducible. The AI summary is an extra explanation layer, not a replacement for any of them. This page separates what the hosted review does today from what the full Breachloop harness adds.</p>
+    </header>
+
+    <section class="block" style="border-top:0">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Area</th><th>Tool</th><th>Hosted review</th><th>Full harness</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Exposed secrets</td><td>gitleaks</td><td><span class="chip good">Included</span></td><td><span class="chip good">Included</span></td></tr>
+            <tr><td>Dependencies</td><td>trivy</td><td><span class="chip good">Included</span></td><td><span class="chip good">Included</span></td></tr>
+            <tr><td>Configuration</td><td>trivy, checkov</td><td>trivy only</td><td><span class="chip good">Included</span></td></tr>
+            <tr><td>GitHub Actions</td><td>zizmor, semgrep</td><td><span class="chip warn">Not yet</span></td><td><span class="chip good">Included</span></td></tr>
+            <tr><td>Risky code patterns</td><td>semgrep</td><td><span class="chip warn">Not yet</span></td><td><span class="chip good">Included</span></td></tr>
+            <tr><td>AI explanation</td><td>OpenRouter model</td><td><span class="chip good">Optional</span></td><td><span class="chip good">Included</span></td></tr>
+            <tr><td>Live-app attack</td><td>Strix · ARTEX</td><td><span class="chip warn">No</span></td><td><span class="chip good">Optional</span></td></tr>
+            <tr><td>Verified auto-fix</td><td>Agent + scanners</td><td><span class="chip warn">No</span></td><td><span class="chip good">Included</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="block" id="secrets">
+      <div class="grid grid-2">
+        <div>
+          <span class="eyebrow">01 · Secrets</span>
+          <h2>Keys in code and in history.</h2>
+          <p>A secret deleted from a file is still valid and still present in the commit that added it. The review checks out the full history and scans every commit, not just the current tree.</p>
+          <p>Secret values are redacted before anything is written to the report. The scan is looking for high-confidence patterns, not guessing at passwords.</p>
+        </div>
+        <div class="card">
+          <h3>Covered</h3>
+          <ul style="color:var(--dim);padding-left:20px">
+            <li>Cloud keys, API tokens, private keys</li>
+            <li>Credentials in deleted files and old commits</li>
+            <li>Secrets in current working files</li>
+          </ul>
+          <h3 style="margin-top:22px">Not covered</h3>
+          <ul style="color:var(--dim);padding-left:20px">
+            <li>Whether the key is still active</li>
+            <li>Secrets held only in a password manager or CI secret store</li>
+            <li>Low-entropy values that look like ordinary strings</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="block" id="dependencies">
+      <div class="grid grid-2">
+        <div>
+          <span class="eyebrow">02 · Dependencies</span>
+          <h2>Known vulnerabilities, grouped.</h2>
+          <p>Trivy reads lockfiles and container images and matches packages against vulnerability databases. Results are grouped per package so one outdated library does not produce fifty near-identical lines.</p>
+          <p>Findings are a prompt to investigate, not a verdict: a vulnerable function may be unreachable in your code. The full harness adds an agent that checks reachability before proposing a bump.</p>
+        </div>
+        <div class="card">
+          <h3>Covered</h3>
+          <ul style="color:var(--dim);padding-left:20px">
+            <li>Application dependency CVEs</li>
+            <li>OS packages in container images</li>
+            <li>License and misconfiguration data from trivy</li>
+          </ul>
+          <h3 style="margin-top:22px">Not covered</h3>
+          <ul style="color:var(--dim);padding-left:20px">
+            <li>Whether the vulnerable path is reachable</li>
+            <li>Vulnerabilities with no CVE yet</li>
+            <li>Malicious packages that have not been reported</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="block" id="configuration">
+      <div class="grid grid-2">
+        <div>
+          <span class="eyebrow">03 · Configuration</span>
+          <h2>Least privilege, checked.</h2>
+          <p>Infrastructure files and container definitions are checked for the mistakes that turn a small bug into a large one: wildcard IAM actions, public buckets, containers running as root, and CI tokens with write access.</p>
+          <p>The hosted review uses trivy's configuration scanner. The full harness adds checkov and zizmor for deeper cloud, Kubernetes, Docker and GitHub Actions coverage.</p>
+        </div>
+        <div class="card">
+          <h3>Covered</h3>
+          <ul style="color:var(--dim);padding-left:20px">
+            <li>IAM wildcards and over-broad roles</li>
+            <li>Public storage and permissive network rules</li>
+            <li>Root containers and missing limits</li>
+            <li>GitHub Actions permissions (full harness)</li>
+          </ul>
+          <h3 style="margin-top:22px">Not covered</h3>
+          <ul style="color:var(--dim);padding-left:20px">
+            <li>What a role actually allows at runtime</li>
+            <li>Permissions granted outside the repository</li>
+            <li>Cloud accounts the code does not describe</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="block" id="ai">
+      <div class="grid grid-2">
+        <div>
+          <span class="eyebrow">04 · AI summary</span>
+          <h2>Plain English, from counts only.</h2>
+          <p>Scanners are literal. The optional summary turns their counts into an ordered checklist that explains what to do first and why, without sending source code or secret values to a model.</p>
+          <p>If you do not add a key, this step is skipped and the deterministic report still runs. The hosted review does not use AI to hunt for bugs; that belongs to the full harness.</p>
+        </div>
+        <div class="card">
+          <h3>What the model receives</h3>
+          <pre style="margin:0 0 14px"><code>{"Secret REVIEW": 2,
+ "Dependency HIGH": 1,
+ "Configuration MEDIUM": 1}</code></pre>
+          <p>Alert counts only. No file paths, code, or secret values. The response is a short checklist appended to the workflow summary.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="block">
+      <div class="section-head">
+        <span class="eyebrow">Limits</span>
+        <h2>What no scanner sees.</h2>
+      </div>
+      <div class="grid grid-3">
+        <div class="card">
+          <h3>Access control</h3>
+          <p>IDOR, tenant isolation and missing authorization are invisible to file scanners. They need a running app and two roles to test. The full harness uses AI agents for this.</p>
+        </div>
+        <div class="card">
+          <h3>Business logic</h3>
+          <p>Race conditions, mass assignment and workflow bypass depend on what the app is supposed to do. No pattern matcher can prove them.</p>
+        </div>
+        <div class="card">
+          <h3>Runtime behaviour</h3>
+          <p>Debug mode left on, verbose errors, weak session handling — some are catchable statically, some only appear when the app runs.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="block" style="text-align:center">
+      <h2>Run the free checks first.</h2>
+      <p class="lede">Scanners cost nothing and need no key. Add the AI summary only after you have seen the raw output.</p>
+      <div class="actions">
+        <a class="btn btn-primary" href="get-started.html">Get started</a>
+        <a class="btn" href="pricing.html">Estimate the cost</a>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer class="site">
+  <div class="wrap foot">
+    <span>breachloop / repository review</span>
+    <a href="docs.html">Docs</a>
+    <a href="checks.html">Checks</a>
+    <a href="pricing.html">Pricing</a>
+    <a href="trust.html">Trust</a>
+    <a href="https://github.com/sahme24/breachloop-web" target="_blank" rel="noopener">GitHub ↗</a>
+    <span class="push">Defensive checks only · use on repos you own</span>
+  </div>
+</footer>
+
+<script src="assets/site.js" defer></script>
+</body>
+</html>
