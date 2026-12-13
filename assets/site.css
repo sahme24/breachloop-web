@@ -177,7 +177,29 @@ nav.site {
 .repo-form input::placeholder { color: var(--faint); }
 .repo-form .btn { flex: none; }
 .hint { font: 12px var(--mono); color: var(--faint); letter-spacing: 0.02em; }
+.hint.error { color: var(--danger); }
 [role="status"] { min-height: 1.6em; }
+.repo-help {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 2px 16px;
+}
+.repo-form:focus-within { border-color: var(--accent); }
+.repo-form.is-invalid,
+.repo-form.is-invalid:focus-within { border-color: var(--danger); }
+.linkish {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.linkish:hover { filter: brightness(1.25); }
 
 /* hero */
 .hero { text-align: center; padding: 76px 0 20px; }

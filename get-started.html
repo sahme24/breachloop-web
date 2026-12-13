@@ -36,11 +36,14 @@
       <span class="eyebrow">Setup</span>
       <h1 style="font-size:clamp(34px,4.4vw,56px)">From repo to report<br>in one workflow.</h1>
       <p class="lede">You need admin access to the repository and Actions enabled. The whole review is one YAML file, and it is read-only.</p>
-      <form class="repo-form" data-repo-form>
-        <input data-repo-input aria-label="GitHub repository" placeholder="github.com/owner/repo" autocomplete="off" spellcheck="false" required>
+      <form class="repo-form" data-repo-form novalidate>
+        <input data-repo-input aria-label="GitHub repository" aria-describedby="repo-hint" placeholder="github.com/owner/repo" autocomplete="off" spellcheck="false" maxlength="300" required>
         <button class="btn btn-primary" type="submit">Set up review ↗</button>
       </form>
-      <div class="hint" data-repo-hint role="status">Public or private repos · no token required on this page</div>
+      <div class="repo-help">
+        <span class="hint" id="repo-hint" data-repo-hint role="status" aria-live="polite">Public or private repos · no token required on this page</span>
+        <span class="hint">Example: <button type="button" class="linkish" data-repo-example>github.com/octocat/Hello-World</button></span>
+      </div>
     </header>
 
     <section class="block" style="border-top:0;padding-top:10px">
