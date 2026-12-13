@@ -39,11 +39,14 @@
       <span class="eyebrow">GitHub Actions / security review</span>
       <h1>Check your repo.<br><span style="color:var(--dim)">Keep control of your keys.</span></h1>
       <p class="lede">Find exposed secrets, outdated dependencies and risky configuration — inside your own GitHub account, with an optional AI summary that never needs your source code.</p>
-      <form class="repo-form" data-repo-form>
-        <input data-repo-input aria-label="GitHub repository" placeholder="github.com/owner/repo" autocomplete="off" spellcheck="false" required>
+      <form class="repo-form" data-repo-form novalidate>
+        <input data-repo-input aria-label="GitHub repository" aria-describedby="repo-hint" placeholder="github.com/owner/repo" autocomplete="off" spellcheck="false" maxlength="300" required>
         <button class="btn btn-primary" type="submit">Set up review ↗</button>
       </form>
-      <div class="hint" data-repo-hint role="status">Public or private repos · no token required on this page</div>
+      <div class="repo-help">
+        <span class="hint" id="repo-hint" data-repo-hint role="status" aria-live="polite">Public or private repos · no token required on this page</span>
+        <span class="hint">Example: <button type="button" class="linkish" data-repo-example>github.com/octocat/Hello-World</button></span>
+      </div>
       <div class="actions">
         <a class="btn" href="get-started.html">How it works</a>
         <a class="btn" href="checks.html">See what it checks</a>

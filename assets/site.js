@@ -59,25 +59,87 @@
     dialog.showModal();
   }
 
+  const DEFAULT_HINT = 'Public or private repos · no token required on this page';
+  const EXAMPLE_REPO = 'octocat/Hello-World';
+
+  function parseRepo(raw) {
+    let value = raw.trim();
+    if (!value) return { error: 'Enter a GitHub repository.' };
+    if (value.length > 300) return { error: 'That input is too long. Use a GitHub URL or owner/repository.' };
+    value = value.replace(/[?#].*$/, '').replace(/\/+$/, '');
+    value = value.replace(/^(?:https?|ssh):\/\//i, '').replace(/^www\./i, '');
+    value = value.replace(/^git@github\.com[/:]/i, '');
+    if (/^github\.com\//i.test(value)) {
+      value = value.slice('github.com/'.length);
+    } else if (/^[a-z0-9.-]+\.[a-z]{2,}\//i.test(value) || /^git@[^/]+[:/]/i.test(value)) {
+      return { error: 'Only GitHub repositories are supported.' };
+    }
+    value = value.replace(/\.git$/i, '');
+    const parts = value.split('/').filter(Boolean);
+    if (parts.length < 2) {
+      return { error: 'Include both the owner and the repository name.' };
+    }
+    if (parts.length > 2) {
+      return { error: 'Use the repository root, not a branch or file.' };
+    }
+    const owner = parts[0];
+    const name = parts[1];
+    const validOwner = /^[a-z0-9](?:[a-z0-9-]{0,38})$/i.test(owner);
+    const validName = /^[a-z0-9_.-]{1,100}$/i.test(name) && !/^\.{1,2}$/.test(name);
+    if (!validOwner || !validName) {
+      return { error: 'That owner or repository name looks invalid.' };
+    }
+    return { repo: owner + '/' + name };
+  }
+
+  function clearRepoError() {
+    if (hint) {
+      hint.classList.remove('error');
+      hint.textContent = DEFAULT_HINT;
+    }
+    if (form) form.classList.remove('is-invalid');
+    if (repoInput) repoInput.removeAttribute('aria-invalid');
+  }
+
+  function showRepoError(message) {
+    if (hint) {
+      hint.classList.add('error');
+      hint.textContent = message;
+    }
+    if (form) form.classList.add('is-invalid');
+    if (repoInput) {
+      repoInput.setAttribute('aria-invalid', 'true');
+      repoInput.focus();
+    }
+  }
+
   if (form && repoInput) {
     form.addEventListener('submit', (e) => {
       e.preventDefault();
-      const raw = repoInput.value.trim();
-      const repo = raw
-        .replace(/^(https?:\/\/)?(www\.)?github\.com\//i, '')
-        .replace(/\/+$/, '')
-        .replace(/\.git$/i, '');
-      const ok = /^[a-z0-9][a-z0-9-]{0,38}\/[a-z0-9_.-]{1,100}$/i.test(repo)
-        && !/\/\.{1,2}$/.test(repo);
-      if (!ok) {
-        if (hint) hint.textContent = 'Enter a GitHub URL or owner/repository.';
-        repoInput.focus();
+      const result = parseRepo(repoInput.value);
+      if (result.error) {
+        showRepoError(result.error);
         return;
       }
+      const repo = result.repo;
       try { localStorage.setItem('bl-last-repo', repo); } catch {}
-      if (hint) hint.textContent = 'Public or private repos · no token required on this page';
+      clearRepoError();
       openSetup(repo);
     });
+
+    repoInput.addEventListener('input', () => {
+      if (form.classList.contains('is-invalid')) clearRepoError();
+    });
+
+    const exampleBtn = $('[data-repo-example]');
+    if (exampleBtn) {
+      exampleBtn.addEventListener('click', () => {
+        repoInput.value = 'github.com/' + EXAMPLE_REPO;
+        repoInput.dispatchEvent(new Event('input', { bubbles: true }));
+        form.requestSubmit();
+      });
+    }
+
     try {
       const last = localStorage.getItem('bl-last-repo');
       if (last && !repoInput.value) repoInput.value = last;
